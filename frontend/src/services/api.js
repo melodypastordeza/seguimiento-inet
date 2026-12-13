@@ -1,0 +1,8 @@
+const API_URL = import.meta.env.VITE_API_URL || 'http://127.0.0.1:3000/api';
+export function obtenerToken(){return localStorage.getItem('inet_token')}
+export function guardarSesion(token,usuario){localStorage.setItem('inet_token',token);localStorage.setItem('inet_usuario',JSON.stringify(usuario))}
+export function eliminarSesion(){localStorage.removeItem('inet_token');localStorage.removeItem('inet_usuario')}
+export function obtenerUsuarioGuardado(){const usuario=localStorage.getItem('inet_usuario');if(!usuario)return null;try{return JSON.parse(usuario)}catch{eliminarSesion();return null}}
+export async function apiFetch(ruta,opciones={}){const token=obtenerToken();const esFormulario=opciones.body instanceof FormData;const headers={...opciones.headers};if(!esFormulario&&opciones.body)headers['Content-Type']='application/json';if(token)headers.Authorization=`Bearer ${token}`;const respuesta=await fetch(`${API_URL}${ruta}`,{...opciones,headers});const datos=await respuesta.json().catch(()=>({mensaje:'La API devolvió una respuesta no válida'}));if(!respuesta.ok){const error=new Error(datos.mensaje||'No fue posible completar la operación');error.status=respuesta.status;error.datos=datos;throw error}return datos}
+export async function apiBlob(ruta){const token=obtenerToken();const respuesta=await fetch(`${API_URL}${ruta}`,{headers:token?{Authorization:`Bearer ${token}`}:{}});if(!respuesta.ok){const datos=await respuesta.json().catch(()=>({}));throw new Error(datos.mensaje||'No fue posible abrir el archivo')}return respuesta.blob()}
+export async function iniciarSesion(email,password){return apiFetch('/auth/login',{method:'POST',body:JSON.stringify({email,password})})}
